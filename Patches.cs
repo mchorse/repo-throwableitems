@@ -24,7 +24,7 @@ internal static class PhysGrabberStartGrabbingPhysObjectPatch
 internal static class PhysGrabObjectThrowPatch
 {
     [HarmonyPrefix]
-    static bool Prefix(PhysGrabObject __instance)
+    static bool Prefix(PhysGrabObject __instance, PhysGrabber player)
     {
         ThrowableItemsRuntime? runtime = ThrowableItems.Instance?.Runtime;
 
@@ -35,7 +35,17 @@ internal static class PhysGrabObjectThrowPatch
 
         Vector3 torqueAxis = Camera.main != null ? Camera.main.transform.right : Vector3.right;
 
-        __instance.rb.AddForce(throwData.direction * throwData.force, ForceMode.Impulse);
+        float mass = __instance.rb.mass;
+        float heavyFactor = Mathf.Clamp01((mass - 1f) / 8f);
+
+        // R.E.P.O splits upgrades into throwStrength and grabStrength.
+        // Visible "Strength" upgrades affect grabStrength, so weight it for heavy throws.
+        float throwBonus = Mathf.Max(0f, player.throwStrength);
+        float strengthBonus = Mathf.Max(0f, player.grabStrength - 1f) * 0.25f;
+        float combinedBonus = throwBonus + strengthBonus;
+        float strengthMultiplier = 1f + combinedBonus * heavyFactor;
+
+        __instance.rb.AddForce(throwData.direction * (throwData.force * strengthMultiplier), ForceMode.Impulse);
         __instance.rb.AddTorque(torqueAxis * 5f, ForceMode.Impulse);
 
         return false;
