@@ -28,7 +28,7 @@ internal class ThrowableItemsRuntime
 
         Vector3 currentForward = camera.transform.forward;
         Vector3 previousForward = _hasLastCameraForward ? _lastCameraForward : currentForward;
-        _lastCameraForward = currentForward;
+        _lastCameraForward = Vector3.Slerp(_lastCameraForward, currentForward, 0.2f);
         _hasLastCameraForward = true;
 
         if (!Input.GetKeyDown(ThrowableItems.ThrowKey.Value))
@@ -60,8 +60,8 @@ internal class ThrowableItemsRuntime
         if (directionVector.sqrMagnitude > DirectionEpsilon) directionVector.Normalize();
         else directionVector = currentForward;
 
-        float dotClamped = Mathf.Clamp01(Vector3.Dot(currentForward, directionVector));
-        float blendFactor = 1f - dotClamped;
+        float dotClamped = Mathf.Clamp01(Vector3.Dot(currentForward, previousForward));
+        float blendFactor = 1f - Mathf.Pow(dotClamped, 3f);
         Vector3 throwDirection = Vector3.Slerp(currentForward, directionVector, blendFactor).normalized;
         float force = ThrowableItems.ThrowForce.Value;
 
